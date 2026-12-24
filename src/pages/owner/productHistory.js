@@ -9,7 +9,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const inr = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
 const fmt = n => (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
-export async function renderProductHistory(root) {
+export async function renderProductHistory(root, opts = {}) {
+  const money = opts.money !== false;
   const [products, teams] = await Promise.all([fetchProducts(), fetchTeamsAll()]);
   const T = new Map((teams || []).map(t => [t.id, t.name || 'Team ' + t.team_number]));
   root.innerHTML = `
@@ -44,10 +45,10 @@ export async function renderProductHistory(root) {
     const days = new Set(rows.map(r => r.production_date)).size;
     out.innerHTML = `<div class="card" style="padding:14px;">
       <div style="font-size:17px;font-weight:700;margin-bottom:4px;">${esc(p.name)}</div>
-      <div style="font-size:13px;color:var(--ink-dim);margin-bottom:12px;">Made <b>${rows.length}</b> time${rows.length === 1 ? '' : 's'} on <b>${days}</b> day${days === 1 ? '' : 's'} · <b>${fmt(units)}</b> pcs · <b>${fmt(kg)}</b> kg · <b>${inr(val)}</b></div>
+      <div style="font-size:13px;color:var(--ink-dim);margin-bottom:12px;">Made <b>${rows.length}</b> time${rows.length === 1 ? '' : 's'} on <b>${days}</b> day${days === 1 ? '' : 's'} · <b>${fmt(units)}</b> pcs · <b>${fmt(kg)}</b> kg ${money ? ` · <b>${inr(val)}</b>` : ''}</div>
       <div style="overflow-x:auto;"><table class="data-table" style="width:100%;border-collapse:collapse;font-size:13px;">
-        <thead><tr><th style="text-align:left;padding:6px;">Date</th><th style="text-align:left;padding:6px;">Team</th><th style="text-align:right;padding:6px;">Qty</th><th style="text-align:right;padding:6px;">Kg</th><th style="text-align:right;padding:6px;">Value</th></tr></thead>
-        <tbody>${rows.length ? rows.map(r => `<tr style="border-top:1px solid var(--border);"><td style="padding:7px 6px;">${esc(formatDate(r.production_date))}${r.production_time ? `<small style="color:var(--ink-dim);"> ${esc(r.production_time)}</small>` : ''}</td><td style="padding:7px 6px;">${esc(T.get(r.team_id) || '—')}</td><td style="text-align:right;padding:7px 6px;font-weight:600;">${fmt(r.quantity)}</td><td style="text-align:right;padding:7px 6px;">${fmt(r.weight)}</td><td style="text-align:right;padding:7px 6px;">${inr(entryValue(r.quantity, r.weight, p))}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--ink-dim);">Never made yet</td></tr>'}</tbody>
+        <thead><tr><th style="text-align:left;padding:6px;">Date</th><th style="text-align:left;padding:6px;">Team</th><th style="text-align:right;padding:6px;">Qty</th><th style="text-align:right;padding:6px;">Kg</th>${money ? '<th style="text-align:right;padding:6px;">Value</th>' : ''}</tr></thead>
+        <tbody>${rows.length ? rows.map(r => `<tr style="border-top:1px solid var(--border);"><td style="padding:7px 6px;">${esc(formatDate(r.production_date))}${r.production_time ? `<small style="color:var(--ink-dim);"> ${esc(r.production_time)}</small>` : ''}</td><td style="padding:7px 6px;">${esc(T.get(r.team_id) || '—')}</td><td style="text-align:right;padding:7px 6px;font-weight:600;">${fmt(r.quantity)}</td><td style="text-align:right;padding:7px 6px;">${fmt(r.weight)}</td>${money ? `<td style="text-align:right;padding:7px 6px;">${inr(entryValue(r.quantity, r.weight, p))}</td>` : ''}</tr>`).join('') : '<tr><td colspan="${money ? 5 : 4}" style="text-align:center;padding:18px;color:var(--ink-dim);">Never made yet</td></tr>'}</tbody>
       </table></div></div>`;
   }
 }

@@ -3,11 +3,12 @@ import { requireLogin } from './utils/auth.js';
 import { istToday, fetchRosterRows } from './utils/roster.js';
 import { buildTeamDays, sumDays, fetchSummaries } from './utils/cost.js';
 import { entryValue } from './utils/value.js';
+import { renderProductHistory } from './pages/owner/productHistory.js';
 import { fetchAll } from './utils/fetchAll.js';
 
 const $ = id => document.getElementById(id);
 const TODAY = istToday();
-let SEL = TODAY, D = null, MONEY = false;
+let SEL = TODAY, D = null, MONEY = false, MODE = 'day';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inr = n => '₹' + Math.round(n || 0).toLocaleString('en-IN');
 const num = n => (Math.round((n || 0) * 10) / 10).toLocaleString('en-IN');
@@ -58,7 +59,7 @@ async function draw() {
       ${days.map(r => `<tr><td class="bold">${esc(r.team)}</td><td class="num">${num(r.units)}</td><td class="num">${num(r.weight)}</td>${MONEY ? `<td class="num">${inr(r.value)}</td><td class="num">${inr(r.wage)}</td><td class="num">${r.value > 0 ? (r.wage / r.value * 100).toFixed(1) + '%' : '—'}</td>` : ''}</tr>`).join('') || empty(MONEY ? 6 : 3)}
     </tbody></table></div>`;
 }
-const refresh = async () => { try { await draw(); } catch (e) { $('m-body').innerHTML = `<div class="state-msg" style="color:#b91c1c">Error: ${esc(e.message)}</div>`; } };
+const refresh = async () => { if (MODE !== 'day') return; try { await draw(); } catch (e) { $('m-body').innerHTML = `<div class="state-msg" style="color:#b91c1c">Error: ${esc(e.message)}</div>`; } };
 
 requireLogin().then(async me => {
   if (!me.manager && !me.admin) { document.body.innerHTML = '<div class="state-msg" style="padding:40px;text-align:center">Master access only. <a href="#" id="so">Sign out</a></div>'; $('so').onclick = async () => { await supabase.auth.signOut({ scope: 'local' }); location.reload(); }; return; }
@@ -67,6 +68,15 @@ requireLogin().then(async me => {
   const d = $('m-date'); d.value = SEL; d.max = TODAY;
   d.onchange = () => { if (!d.value) return; SEL = d.value > TODAY ? TODAY : d.value; d.value = SEL; refresh(); };
   $('m-today').onclick = () => { SEL = TODAY; d.value = SEL; refresh(); };
+  const setMode = async mode => {
+    MODE = mode;
+    $('tab-day').classList.toggle('on', mode === 'day'); $('tab-hist').classList.toggle('on', mode === 'hist');
+    document.querySelector('.mgr-filters').style.display = mode === 'day' ? '' : 'none';
+    if (mode === 'day') { await refresh(); return; }
+    $('m-body').innerHTML = '<div class="state-msg">Loading…</div>';
+    try { await renderProductHistory($('m-body'), { money: MONEY }); } catch (e) { $('m-body').innerHTML = `<div class="state-msg" style="color:#b91c1c">Error: ${esc(e.message)}</div>`; }
+  };
+  $('tab-day').onclick = () => setMode('day'); $('tab-hist').onclick = () => setMode('hist');
   await load(); await refresh();
   supabase.channel('ml-mgr').on('postgres_changes', { event: '*', schema: 'public', table: 'production_log' }, () => refresh()).subscribe();
 });
