@@ -8,6 +8,7 @@ import { renderProductionLog } from './pages/owner/productionLog.js';
 import { renderInventory } from './pages/owner/inventory.js';
 
 import { renderTeams } from './pages/owner/teams.js';
+import { renderProductHistory } from './pages/owner/productHistory.js';
 import { renderProducts } from './pages/owner/products.js';
 import { renderSettings } from './pages/owner/settings.js';
 import { renderLabour } from './pages/owner/labour.js';
@@ -34,6 +35,7 @@ const routes = {
   
   labour:          { title:'Labour',           sub:'Worker rates & management',  fn: renderLabour },
   teams:           { title:'Teams',            sub:'Supervisor teams',            fn: renderTeams },
+  'product-history':{ title:'Product History', sub:'When & how much was made',   fn: renderProductHistory },
   products:        { title:'Products',         sub:'Moulding catalogue',          fn: renderProducts },
   settings:        { title:'Settings',         sub:'Connection & exports',        fn: renderSettings },
 };
